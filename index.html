@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LSE Packaging Waste Tracker</title>
+<style>
+  :root{ --ink:#1F3864; --green:#2E7D4F; --red:#B0454C; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:#F5F6F8; color:#1a1f29; font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  header{ background:var(--ink); color:#fff; padding:20px 24px; }
+  .wrap{ max-width:1080px; margin:0 auto; }
+  .eyebrow{ font-size:11px; letter-spacing:.15em; text-transform:uppercase; opacity:.7; }
+  h1{ font-size:24px; margin:2px 0 4px; }
+  .sub{ font-size:13px; opacity:.85; margin:0; max-width:680px; }
+  main{ padding:24px; }
+  .row{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:20px; }
+  .tab{ padding:8px 16px; border-radius:8px; font-size:14px; font-weight:500; border:1px solid #e2e8f0; background:#fff; color:#475569; cursor:pointer; }
+  .tab.on{ background:var(--ink); color:#fff; border-color:transparent; }
+  .grid{ display:grid; gap:16px; }
+  .k4{ grid-template-columns:repeat(2,1fr); }
+  .c2{ grid-template-columns:1fr; }
+  @media(min-width:860px){ .k4{ grid-template-columns:repeat(4,1fr);} .c2{ grid-template-columns:1fr 1fr;} }
+  .card{ background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:20px; }
+  .kpi .lab{ font-size:12px; color:#64748b; }
+  .kpi .val{ font-size:28px; font-weight:700; margin-top:4px; }
+  .kpi .vsub{ font-size:12px; color:#94a3b8; margin-top:2px; }
+  .ctitle{ font-weight:600; color:var(--ink); margin:0; }
+  .chint{ font-size:12px; color:#94a3b8; margin:2px 0 0; }
+  table{ width:100%; border-collapse:collapse; font-size:14px; }
+  th{ text-align:left; color:#64748b; font-weight:500; padding:8px 8px; border-bottom:1px solid #e2e8f0; font-size:12.5px; }
+  td{ padding:8px 8px; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
+  .right{ text-align:right; }
+  .num{ font-variant-numeric:tabular-nums; }
+  input[type=number]{ width:78px; text-align:right; border:1px solid #e2e8f0; border-radius:6px; padding:5px 8px; font:inherit; font-variant-numeric:tabular-nums; }
+  input:focus{ outline:none; border-color:#94a3b8; }
+  .tag{ display:inline-flex; align-items:center; gap:6px; font-size:12px; border:1px solid; border-radius:999px; padding:2px 9px; background:#fff; color:#374151; margin:2px 3px 2px 0; white-space:nowrap; }
+  .dot{ width:9px; height:9px; border-radius:999px; display:inline-block; flex-shrink:0; }
+  .sectag{ display:inline-flex; align-items:center; gap:5px; font-size:12px; color:#475569; background:#f1f5f9; border-radius:6px; padding:2px 8px; white-space:nowrap; }
+  /* aligned bars: fixed-width label + flexible track; value never wraps */
+  .barrow{ display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+  .barlab{ width:118px; flex-shrink:0; font-size:13px; color:#475569; }
+  .bartrack{ flex:1; }
+  .barfillarea{ flex:1; }
+  .barfill{ height:28px; border-radius:6px; min-width:4px; }
+  .barval{ width:140px; flex-shrink:0; font-size:13px; font-weight:600; white-space:nowrap; }
+  .bd{ display:flex; align-items:center; gap:6px; font-size:12.5px; white-space:nowrap; margin:1px 0; }
+  .bd .nm{ color:#475569; }
+  .note{ display:flex; gap:8px; font-size:12px; color:#64748b; background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; }
+  .resetbtn{ background:rgba(255,255,255,.12); color:#fff; border:none; font-size:13px; padding:8px 12px; border-radius:8px; cursor:pointer; }
+  .overflow{ overflow-x:auto; }
+  .howto{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:20px; }
+  .step{ flex:1; min-width:170px; font-size:12px; color:#64748b; }
+  .step b{ color:var(--ink); font-size:13px; }
+  .arrow{ color:#94a3b8; font-size:20px; }
+  .kpi.clickable{ cursor:pointer; transition:border-color .15s, box-shadow .15s; }
+  .kpi.clickable:hover{ border-color:#cbd5e1; box-shadow:0 4px 14px rgba(0,0,0,.07); }
+  .viewlink{ font-size:11px; color:#2C5282; font-weight:600; margin-top:6px; }
+  .modal{ position:fixed; inset:0; background:rgba(15,23,42,.5); display:none; align-items:flex-start; justify-content:center; padding:40px 20px; z-index:50; overflow:auto; }
+  .modal.open{ display:flex; }
+  .modalcard{ background:#fff; border-radius:14px; max-width:1000px; width:100%; box-shadow:0 24px 70px rgba(0,0,0,.3); }
+  .modalhead{ display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding:20px 24px; border-bottom:1px solid #eef1f5; position:sticky; top:0; background:#fff; border-radius:14px 14px 0 0; }
+  .modalbody{ padding:16px 24px 24px; }
+  .closebtn{ background:#f1f5f9; border:none; width:34px; height:34px; border-radius:8px; font-size:20px; cursor:pointer; color:#475569; flex-shrink:0; }
+  .closebtn:hover{ background:#e2e8f0; }
+  .cin{ width:100%; border:1px solid #e2e8f0; border-radius:6px; padding:4px 7px; font:inherit; font-size:13px; background:#fff; color:#1a1f29; }
+  .cin:focus{ outline:none; border-color:#94a3b8; }
+  .iconbtn{ border:none; background:#f1f5f9; color:#64748b; width:26px; height:26px; border-radius:6px; cursor:pointer; font-size:14px; line-height:1; margin-right:3px; }
+  .iconbtn:hover{ background:#e2e8f0; }
+  .iconbtn.add{ color:var(--green); }
+  .iconbtn.del:hover{ background:#F4DDDD; }
+  .addbtn{ border:1px dashed #cbd5e1; background:#fff; color:var(--ink); padding:9px 14px; border-radius:8px; cursor:pointer; font:inherit; font-size:13px; font-weight:600; }
+  .addbtn:hover{ background:#f8fafc; border-color:#94a3b8; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap" style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px">
+    <div>
+      <div class="eyebrow">LSE Catering · prototype</div>
+      <h1>Packaging Waste Tracker</h1>
+      <p class="sub">Packaging waste, computed from the sales LSE Catering already logs — not a new system to maintain.</p>
+    </div>
+    <button class="resetbtn" onclick="resetData()">↺ Reset sample data</button>
+  </div>
+</header>
+<main><div class="wrap" id="app"></div></main>
+
+<div class="modal" id="catalogueModal" onclick="if(event.target===this)closeCatalogue()">
+  <div class="modalcard">
+    <div class="modalhead">
+      <div>
+        <div class="eyebrow" style="color:#94a3b8">Master reference · built once</div>
+        <h2 style="margin:2px 0 0;color:var(--ink)">Packaging catalogue</h2>
+        <p class="chint">Every product mapped to its packaging — the lookup the whole system multiplies by sales.</p>
+      </div>
+      <button class="closebtn" onclick="closeCatalogue()">×</button>
+    </div>
+    <div class="modalbody" id="catalogueBody"></div>
+  </div>
+</div>
+
+<script>
+const INK="#1F3864", GREEN="#2E7D4F", RED="#B0454C";
+const MAT={ "Paper / card":"#C68B59","Plastic":"#4F86E0","Compostable":"#7BA05B","Metal":"#8A93A6","Wood":"#9C6B3F" };
+const SECTIONS=["Retail","Hospitality","Halls"];
+const SECCOL={ Retail:"#1F3864", Hospitality:"#7C5BA6", Halls:"#C0863C" };
+
+const SOLD0=[
+ {id:"s1",section:"Retail",name:"Pre-packed sandwich",units:2200,parts:[{c:"Carton",m:"Paper / card",w:14,r:true,src:"Weighed"},{c:"Film window",m:"Plastic",w:4,r:false,src:"Weighed"}]},
+ {id:"s2",section:"Retail",name:"Bottled water 500ml",units:1500,parts:[{c:"Bottle",m:"Plastic",w:19,r:true,src:"Supplier spec"},{c:"Label",m:"Plastic",w:1,r:false,src:"Weighed"}]},
+ {id:"s3",section:"Retail",name:"Crisps 25g",units:1800,parts:[{c:"Packet",m:"Plastic",w:3,r:false,src:"Weighed (store only)"}]},
+ {id:"s4",section:"Retail",name:"Canned soft drink",units:1200,parts:[{c:"Can",m:"Metal",w:13,r:true,src:"Supplier spec"}]},
+ {id:"s5",section:"Retail",name:"Flat white (takeaway)",units:3500,parts:[{c:"Cup",m:"Paper / card",w:11,r:false,src:"Supplier spec"},{c:"Lid",m:"Plastic",w:3,r:false,src:"Supplier spec"},{c:"Sleeve",m:"Paper / card",w:2,r:true,src:"Supplier spec"}]},
+ {id:"s6",section:"Retail",name:"Hot lunch box",units:1800,parts:[{c:"Container",m:"Compostable",w:25,r:false,src:"Supplier spec (no compost stream)"}]},
+ {id:"s7",section:"Retail",name:"Cold salad bowl",units:900,parts:[{c:"Bowl",m:"Plastic",w:22,r:true,src:"Supplier spec"},{c:"Lid",m:"Plastic",w:5,r:true,src:"Supplier spec"}]},
+ {id:"s8",section:"Hospitality",name:"Wrapped biscuits (events)",units:500,parts:[{c:"Wrapper",m:"Plastic",w:2,r:false,src:"Weighed"}]},
+ {id:"s9",section:"Halls",name:"Breakfast pastry bag",units:1100,parts:[{c:"Bag",m:"Paper / card",w:4,r:true,src:"Weighed"}]},
+ {id:"s10",section:"Halls",name:"Yoghurt pot",units:800,parts:[{c:"Pot",m:"Plastic",w:6,r:false,src:"Weighed"},{c:"Foil lid",m:"Metal",w:1,r:false,src:"Weighed"}]},
+ {id:"s11",section:"Halls",name:"Cereal portion box",units:700,parts:[{c:"Box",m:"Paper / card",w:9,r:true,src:"Weighed"}]},
+];
+const GRAB0=[
+ {id:"g1",section:"Retail",name:"Napkins",m:"Paper / card",w:1,r:false,open:8000,bought:45000,close:13000},
+ {id:"g2",section:"Retail",name:"Stirrers",m:"Wood",w:0.4,r:false,open:4000,bought:25000,close:9000},
+ {id:"g3",section:"Retail",name:"Sauce sachets",m:"Plastic",w:2,r:false,open:3000,bought:18000,close:7000},
+ {id:"g4",section:"Retail",name:"Paper bags",m:"Paper / card",w:5,r:true,open:2000,bought:20000,close:6000},
+ {id:"g5",section:"Hospitality",name:"Napkins",m:"Paper / card",w:1,r:false,open:5000,bought:20000,close:7000},
+ {id:"g6",section:"Halls",name:"Sauce sachets",m:"Plastic",w:2,r:false,open:3000,bought:15000,close:6000},
+ {id:"g7",section:"Halls",name:"Jam sachets",m:"Paper / card",w:1,r:false,open:2000,bought:12000,close:4000},
+ {id:"g8",section:"Halls",name:"Honey sachets",m:"Plastic",w:1.5,r:false,open:1500,bought:9000,close:3500},
+];
+
+let sold=clone(SOLD0), grab=clone(GRAB0), sec="All";
+const PERIODS={ week:{lab:"week",disp:"Week"}, month:{lab:"month",disp:"Month"}, term:{lab:"term",disp:"Term"}, year:{lab:"year",disp:"Year"} };
+let period="month";
+const PLAB=()=>PERIODS[period].lab;
+function clone(x){ return JSON.parse(JSON.stringify(x)); }
+const fmt=n=>Number(n).toLocaleString("en-GB",{maximumFractionDigits:1});
+const used=g=>Math.max(0,g.open+g.bought-g.close);
+const itemG=it=>it.units*it.parts.reduce((a,p)=>a+p.w,0);
+
+function compute(){
+  const fs = sec==="All"?sold:sold.filter(i=>i.section===sec);
+  const fg = sec==="All"?grab:grab.filter(g=>g.section===sec);
+  const byMat={}; let recy=0,notr=0;
+  const add=(m,g,r)=>{ byMat[m]=(byMat[m]||0)+g; if(r)recy+=g; else notr+=g; };
+  fs.forEach(it=>it.parts.forEach(p=>add(p.m,it.units*p.w,p.r)));
+  fg.forEach(g=>add(g.m,used(g)*g.w,g.r));
+  const total=recy+notr;
+  const comp=Object.entries(byMat).map(([name,g])=>({name,kg:g/1000,pct:total?g/total*100:0})).sort((a,b)=>b.kg-a.kg);
+  const bySection=SECTIONS.map(s=>{ let t=0;
+    sold.filter(i=>i.section===s).forEach(it=>t+=itemG(it));
+    grab.filter(g=>g.section===s).forEach(g=>t+=used(g)*g.w);
+    return {section:s,kg:t/1000}; });
+  return {comp,total:total/1000,recy:recy/1000,notr:notr/1000,recyPct:total?recy/total*100:0,notPct:total?notr/total*100:0,bySection};
+}
+
+function donut(comp){
+  const r=40,C=2*Math.PI*r; let off=0; const total=comp.reduce((a,d)=>a+d.kg,0)||1;
+  const segs=comp.map(d=>{ const frac=d.kg/total; const dash=`${frac*C} ${C-frac*C}`;
+    const s=`<circle r="${r}" cx="50" cy="50" fill="none" stroke="${MAT[d.name]||'#ccc'}" stroke-width="18" stroke-dasharray="${dash}" stroke-dashoffset="${-off*C}" transform="rotate(-90 50 50)"></circle>`;
+    off+=frac; return s; }).join("");
+  return `<svg viewBox="0 0 100 100" width="170" height="170">${segs}</svg>`;
+}
+function compList(comp){
+  return comp.map(d=>`<li style="display:flex;align-items:center;gap:8px;font-size:14px;width:240px">
+    <span class="dot" style="background:${MAT[d.name]}"></span><span style="flex:1;white-space:nowrap">${d.name}</span>
+    <b class="num" style="white-space:nowrap">${fmt(d.kg)} kg</b><span class="num" style="color:#94a3b8;width:44px;text-align:right;white-space:nowrap">${fmt(d.pct)}%</span></li>`).join("");
+}
+function sectionBars(D){
+  const max=Math.max(...D.bySection.map(s=>s.kg),1);
+  return D.bySection.map(s=>`<div class="barrow"><div class="barlab">${s.section}</div>
+    <div class="barfillarea"><div class="barfill" style="background:${SECCOL[s.section]};width:${Math.max(2,s.kg/max*100)}%"></div></div>
+    <div class="barval" style="color:${SECCOL[s.section]}">${fmt(s.kg)} kg</div></div>`).join("");
+}
+function recycBars(D){
+  const max=Math.max(D.recy,D.notr,1);
+  return `<div class="barrow"><div class="barlab">Recyclable</div><div class="barfillarea"><div class="barfill" style="background:${GREEN};width:${Math.max(2,D.recy/max*100)}%"></div></div><div class="barval" style="color:${GREEN}">${fmt(D.recy)} kg · ${fmt(D.recyPct)}%</div></div>
+    <div class="barrow"><div class="barlab">Not recyclable</div><div class="barfillarea"><div class="barfill" style="background:${RED};width:${Math.max(2,D.notr/max*100)}%"></div></div><div class="barval" style="color:${RED}">${fmt(D.notr)} kg · ${fmt(D.notPct)}%</div></div>`;
+}
+function secTag(s){ return `<span class="sectag"><span class="dot" style="background:${SECCOL[s]}"></span>${s}</span>`; }
+
+/* tags show ONE number: g per unit */
+function profile(it){
+  return it.parts.map(p=>`<span class="tag" style="border-color:${MAT[p.m]}" title="${p.m} · ${p.src} · ${p.r?'recyclable':'not recyclable'}"><span class="dot" style="background:${MAT[p.m]}"></span>${p.c} ${p.w}g${p.r?'':' ✕'}</span>`).join("");
+}
+/* separate column: each component's weekly waste */
+function breakdown(it){
+  return it.parts.map(p=>`<div class="bd"><span class="dot" style="background:${MAT[p.m]}"></span><span class="nm">${p.c}</span><b class="num">${fmt(it.units*p.w/1000)} kg</b></div>`).join("");
+}
+
+function render(){
+  const D=compute();
+  const fSold = sec==="All"?sold:sold.filter(i=>i.section===sec);
+  const fGrab = sec==="All"?grab:grab.filter(g=>g.section===sec);
+  const tabs=["All",...SECTIONS].map(s=>`<button class="tab ${sec===s?'on':''}" onclick="setSec('${s}')">${s==='All'?'All sections':s}</button>`).join("");
+
+  const soldRows=fSold.map(it=>`<tr><td><b>${it.name}</b></td><td>${secTag(it.section)}</td>
+    <td>${profile(it)}</td>
+    <td class="right"><input type="number" value="${it.units}" oninput="upUnits('${it.id}',this.value)"></td>
+    <td id="bd-${it.id}">${breakdown(it)}</td>
+    <td class="right num" style="font-weight:700" id="w-${it.id}">${fmt(itemG(it)/1000)} kg</td></tr>`).join("");
+
+  const grabRows=fGrab.map(g=>`<tr><td><b>${g.name}</b></td><td>${secTag(g.section)}</td>
+    <td><span style="display:inline-flex;align-items:center;gap:6px"><span class="dot" style="background:${MAT[g.m]}"></span>${g.m}</span></td>
+    <td class="right num" style="color:#64748b">${g.w}</td>
+    <td class="right"><input type="number" value="${g.open}" oninput="upGrab('${g.id}','open',this.value)"></td>
+    <td class="right"><input type="number" value="${g.bought}" oninput="upGrab('${g.id}','bought',this.value)"></td>
+    <td class="right"><input type="number" value="${g.close}" oninput="upGrab('${g.id}','close',this.value)"></td>
+    <td class="right num" style="font-weight:500" id="u-${g.id}">${fmt(used(g))}</td>
+    <td class="right num" style="font-weight:700" id="gw-${g.id}">${fmt(used(g)*g.w/1000)} kg</td></tr>`).join("");
+
+  document.getElementById("app").innerHTML=`
+    <div class="card howto">
+      <div class="step"><b>1 · Sales data</b><br>from the till</div>
+      <span class="arrow">→</span>
+      <div class="step"><b>2 · Packaging profile</b><br>material &amp; weight, set once</div>
+      <span class="arrow">→</span>
+      <div class="step"><b>3 · Packaging waste</b><br>by material &amp; outlet</div>
+    </div>
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${tabs}</div>
+      <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#64748b">Reporting period <select class="cin" style="width:auto" onchange="setPeriod(this.value)">${Object.keys(PERIODS).map(k=>`<option value="${k}" ${k===period?'selected':''}>${PERIODS[k].disp}</option>`).join('')}</select></div>
+    </div>
+    <p class="chint" style="margin:-8px 0 16px">All figures are for one reporting period — set it to your stock-count cadence (e.g. monthly), and enter both till sales and stock counts for that same period.</p>
+    <div class="grid k4" style="margin-bottom:24px">
+      <div class="card kpi"><div class="lab">Packaging generated / ${PLAB()}</div><div class="val" id="kTotal" style="color:${INK};font-size:30px">${fmt(D.total)} kg</div></div>
+      <div class="card kpi"><div class="lab">Recyclable at LSE</div><div class="val" id="kRecy" style="color:${GREEN}">${fmt(D.recyPct)}%</div><div class="vsub" id="kRecySub">${fmt(D.recy)} kg of ${fmt(D.total)} kg</div></div>
+      <div class="card kpi"><div class="lab">Not recyclable at LSE</div><div class="val" id="kNot" style="color:${RED}">${fmt(D.notr)} kg</div><div class="vsub">→ general waste</div></div>
+      <div class="card kpi clickable" onclick="openCatalogue()"><div class="lab">Products tracked in catalogue</div><div class="val" style="color:#6B7280">${sold.length+grab.length}</div><div class="vsub">${sold.length} priced · ${grab.length} free-grab</div><div class="viewlink">View full catalogue →</div></div>
+    </div>
+    <div class="card" style="margin-bottom:16px"><p class="ctitle">Composition by material</p><p class="chint">this period's waste split by what it's made of</p>
+      <div style="display:flex;align-items:center;gap:24px;margin-top:8px;flex-wrap:wrap"><div id="donut">${donut(D.comp)}</div><ul id="complist" style="display:flex;flex-wrap:wrap;gap:6px 24px;flex:1;list-style:none;padding:0;margin:0">${compList(D.comp)}</ul></div></div>
+    <div class="grid c2" style="margin-bottom:24px">
+      <div class="card"><p class="ctitle">Waste by catering section</p><p class="chint">Retail = cafés/restaurants · Hospitality = meetings · Halls = residence</p><div style="margin-top:16px" id="secbars">${sectionBars(D)}</div></div>
+      <div class="card"><p class="ctitle">Recyclable vs not at LSE</p><p class="chint">share that LSE's bins can actually recycle</p><div style="margin-top:16px" id="recycbars">${recycBars(D)}</div></div>
+    </div>
+    <div class="card" style="margin-bottom:24px"><p class="ctitle">Catalogue — sold items</p><p class="chint">counted automatically by the till · edit units to see waste change</p>
+      <div class="overflow" style="margin-top:12px"><table><thead><tr><th>Item</th><th>Section</th><th>Packaging profile (g / unit)</th><th class="right">Units / ${PLAB()}<br><span style="font-weight:400;color:#94a3b8">= your till data</span></th><th>Waste by component / ${PLAB()}</th><th class="right">Total / ${PLAB()}</th></tr></thead><tbody>${soldRows}</tbody></table></div>
+      <p class="chint" style="margin-top:8px">✕ = not recyclable at LSE. e.g. a sandwich at 2,200/wk = 30.8 kg carton + 8.8 kg film = 39.6 kg total. Hover a tag for material, data source &amp; recyclability.</p></div>
+    <div class="card" style="margin-bottom:24px"><p class="ctitle">Free-grab items — counted from stock</p><p class="chint">not sold, so the till can't see them: one stock count per period — (opening + bought − closing) = used</p>
+      <div class="overflow" style="margin-top:12px"><table><thead><tr><th>Item</th><th>Section</th><th>Material</th><th class="right">g each</th><th class="right">Opening</th><th class="right">Bought</th><th class="right">Closing</th><th class="right">Used / ${PLAB()}</th><th class="right">Waste / ${PLAB()}</th></tr></thead><tbody>${grabRows}</tbody></table></div></div>
+    <div class="note"><span>ℹ️</span><p style="margin:0"><b>Generated, not disposed.</b> This measures what packaging LSE puts into circulation. Where it ends up (recycled vs binned vs contaminated) is checked separately by audits. Reusable cups, plates and cutlery are excluded — they're tableware, not packaging. Hospitality (meetings) is mostly reusable, so its single-use footprint is small. Sample figures only — swap in real EPOS and stock data.</p></div>`;
+}
+
+function refresh(){
+  const D=compute();
+  document.getElementById("kTotal").textContent=fmt(D.total)+" kg";
+  document.getElementById("kRecy").textContent=fmt(D.recyPct)+"%";
+  document.getElementById("kRecySub").textContent=fmt(D.recy)+" kg of "+fmt(D.total)+" kg";
+  document.getElementById("kNot").textContent=fmt(D.notr)+" kg";
+  document.getElementById("donut").innerHTML=donut(D.comp);
+  document.getElementById("complist").innerHTML=compList(D.comp);
+  document.getElementById("secbars").innerHTML=sectionBars(D);
+  document.getElementById("recycbars").innerHTML=recycBars(D);
+  (sec==="All"?sold:sold.filter(i=>i.section===sec)).forEach(it=>{
+    const w=document.getElementById("w-"+it.id); if(w) w.textContent=fmt(itemG(it)/1000)+" kg";
+    const bd=document.getElementById("bd-"+it.id); if(bd) bd.innerHTML=breakdown(it);
+  });
+  (sec==="All"?grab:grab.filter(g=>g.section===sec)).forEach(g=>{ const u=document.getElementById("u-"+g.id),w=document.getElementById("gw-"+g.id); if(u)u.textContent=fmt(used(g)); if(w)w.textContent=fmt(used(g)*g.w/1000)+" kg"; });
+}
+
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+let nid=1000;
+function matOpts(cur){ return Object.keys(MAT).map(m=>`<option ${m===cur?'selected':''} value="${esc(m)}">${m}</option>`).join(''); }
+function secSel(type,id,cur){ return `<select class="cin" onchange="editItem('${type}','${id}','section',this.value)">`+SECTIONS.map(s=>`<option ${s===cur?'selected':''}>${s}</option>`).join('')+`</select>`; }
+function recSel(cb,cur){ return `<select class="cin" onchange="${cb}"><option value="yes" ${cur?'selected':''}>Yes</option><option value="no" ${!cur?'selected':''}>No</option></select>`; }
+
+function renderCatalogue(){
+  let rows="";
+  sold.forEach(it=>{ it.parts.forEach((p,i)=>{ const first=i===0,last=i===it.parts.length-1;
+    rows+=`<tr>
+      <td>${first?`<input class="cin" style="font-weight:600" value="${esc(it.name)}" oninput="editItem('sold','${it.id}','name',this.value)">`:''}</td>
+      <td>${first?secSel('sold',it.id,it.section):''}</td>
+      <td><input class="cin" value="${esc(p.c)}" oninput="editPart('${it.id}',${i},'c',this.value)"></td>
+      <td><select class="cin" onchange="editPart('${it.id}',${i},'m',this.value)">${matOpts(p.m)}</select></td>
+      <td><input class="cin" style="width:66px;text-align:right" type="number" value="${p.w}" oninput="editPart('${it.id}',${i},'w',this.value)"></td>
+      <td>${recSel(`editPart('${it.id}',${i},'r',this.value)`,p.r)}</td>
+      <td><input class="cin" value="${esc(p.src)}" oninput="editPart('${it.id}',${i},'src',this.value)"></td>
+      <td style="white-space:nowrap"><button class="iconbtn" title="Remove component" onclick="removePart('${it.id}',${i})">×</button>${last?`<button class="iconbtn add" title="Add component" onclick="addPart('${it.id}')">+</button>`:''}${first?`<button class="iconbtn del" title="Remove product" onclick="removeProduct('sold','${it.id}')">🗑</button>`:''}</td>
+    </tr>`;
+  }); });
+  grab.forEach(g=>{
+    rows+=`<tr>
+      <td><input class="cin" style="font-weight:600" value="${esc(g.name)}" oninput="editItem('grab','${g.id}','name',this.value)"></td>
+      <td>${secSel('grab',g.id,g.section)}</td>
+      <td style="color:#94a3b8;font-size:13px">whole item</td>
+      <td><select class="cin" onchange="editItem('grab','${g.id}','m',this.value)">${matOpts(g.m)}</select></td>
+      <td><input class="cin" style="width:66px;text-align:right" type="number" value="${g.w}" oninput="editItem('grab','${g.id}','w',this.value)"></td>
+      <td>${recSel(`editItem('grab','${g.id}','r',this.value)`,g.r)}</td>
+      <td><span class="sectag">Stock-draw</span></td>
+      <td><button class="iconbtn del" title="Remove item" onclick="removeProduct('grab','${g.id}')">🗑</button></td>
+    </tr>`;
+  });
+  document.getElementById("catalogueBody").innerHTML=`
+    <p class="chint" style="margin:0 0 12px">${sold.length+grab.length} products · edit any field inline, add or remove as the menu changes — every change flows straight to the dashboard.</p>
+    <div class="overflow"><table style="min-width:880px"><thead><tr><th>Product</th><th>Section</th><th>Component</th><th>Material</th><th class="right">Weight (g)</th><th>Recyclable</th><th>Data source</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="addbtn" onclick="addProduct('sold')">+ Add sold product</button>
+      <button class="addbtn" onclick="addProduct('grab')">+ Add free-grab item</button>
+    </div>`;
+}
+function openCatalogue(){ renderCatalogue(); document.getElementById("catalogueModal").classList.add("open"); }
+function closeCatalogue(){ document.getElementById("catalogueModal").classList.remove("open"); }
+document.addEventListener("keydown",e=>{ if(e.key==="Escape")closeCatalogue(); });
+
+function editPart(id,i,f,v){ const it=sold.find(x=>x.id===id); if(!it)return; if(f==='w')v=Math.max(0,+v||0); if(f==='r')v=(v==='yes'); it.parts[i][f]=v; render(); }
+function editItem(type,id,f,v){ const it=(type==='sold'?sold:grab).find(x=>x.id===id); if(!it)return; if(f==='w')v=Math.max(0,+v||0); if(f==='r')v=(v==='yes'); it[f]=v; render(); }
+function removePart(id,i){ const it=sold.find(x=>x.id===id); if(!it)return; it.parts.splice(i,1); if(it.parts.length===0) sold=sold.filter(x=>x.id!==id); render(); renderCatalogue(); }
+function addPart(id){ const it=sold.find(x=>x.id===id); if(it){ it.parts.push({c:"Component",m:"Plastic",w:0,r:false,src:"Weighed"}); render(); renderCatalogue(); } }
+function removeProduct(type,id){ if(type==='sold') sold=sold.filter(x=>x.id!==id); else grab=grab.filter(x=>x.id!==id); render(); renderCatalogue(); }
+function addProduct(type){ const id="n"+(nid++); if(type==='sold') sold.push({id,section:"Retail",name:"New product",units:0,parts:[{c:"Component",m:"Plastic",w:0,r:false,src:"Weighed"}]}); else grab.push({id,section:"Retail",name:"New free-grab item",m:"Paper / card",w:0,r:false,open:0,bought:0,close:0}); render(); renderCatalogue(); }
+function setSec(s){ sec=s; render(); }
+function setPeriod(p){ period=p; render(); }function upUnits(id,v){ const it=sold.find(x=>x.id===id); if(it){ it.units=Math.max(0,+v||0); refresh(); } }
+function upGrab(id,f,v){ const g=grab.find(x=>x.id===id); if(g){ g[f]=Math.max(0,+v||0); refresh(); } }
+function resetData(){ sold=clone(SOLD0); grab=clone(GRAB0); sec="All"; render(); }
+
+render();
+</script>
+</body>
+</html>
